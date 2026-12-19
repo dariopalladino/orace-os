@@ -349,6 +349,14 @@ def coverage(root: Path, args: argparse.Namespace) -> int:
     if args.diff is not None:
         entries += diff_paths(root, args.diff)
     if not entries:
+        if args.diff is not None:
+            report = {"status": "no_changes", "revision": args.diff, "paths": [],
+                      "unmapped": []}
+            if args.json:
+                print(json.dumps(report, indent=2))
+            else:
+                print("No changed files; routing coverage is unchanged")
+            return 0
         raise spec.SpecError("Provide --path or --diff REVISION for routing coverage")
     for entry in entries:
         entry["surfaces"] = sorted(spec.surfaces_for_path(config, entry["path"]))
@@ -1082,6 +1090,23 @@ def main(argv: list[str] | None = None) -> int:
             if args.diff is not None:
                 entries += diff_paths(root, args.diff)
             if not entries:
+                if args.diff is not None:
+                    report = {"status": "no_changes", "revision": args.diff, "paths": [],
+                              "findings": []}
+                    if args.json:
+                        print(json.dumps(report, indent=2))
+                    else:
+                        print("No changed files; routing and architecture impact is unchanged")
+                    if args.github:
+                        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+                        if summary:
+                            with Path(summary).open("a", encoding="utf-8") as stream:
+                                stream.write("\n".join([
+                                    "## ORACE change check", "",
+                                    "Status: **no_changes**", "",
+                                    "No changed files relative to the requested revision.",
+                                ]) + "\n")
+                    return 0
                 raise spec.SpecError("Provide --path or --diff REVISION")
             catalog = spec.load_playbook_catalog(root)
             specs = spec.load_registry(root, catalog)

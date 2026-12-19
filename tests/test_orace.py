@@ -139,6 +139,24 @@ class TaskEntryTests(unittest.TestCase):
         self.assertIn("frontend", orace.spec.surfaces_for_path(
             {"module_roots": {"frontend": ["web/"]}}, "web/old.ts"))
 
+    def test_empty_diff_is_a_successful_no_change_check(self):
+        with mock.patch.object(orace, "diff_paths", return_value=[]):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                result = orace.main(["--root", str(self.root), "check",
+                                     "--diff", "origin/main...HEAD"])
+        self.assertEqual(result, 0)
+        self.assertIn("No changed files", output.getvalue())
+
+    def test_empty_diff_is_a_successful_no_change_coverage_check(self):
+        with mock.patch.object(orace, "diff_paths", return_value=[]):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                result = orace.main(["--root", str(self.root), "coverage",
+                                     "--diff", "origin/main...HEAD"])
+        self.assertEqual(result, 0)
+        self.assertIn("routing coverage is unchanged", output.getvalue())
+
     def test_review_distinguishes_check_evidence_from_behavior_claim(self):
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         subprocess.run(["git", "add", ".spec"], cwd=self.root, check=True)
